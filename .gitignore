@@ -1,0 +1,47 @@
+# Datasets (auto-generated, reproducible)
+dataset.jsonl
+dataset_new.jsonl
+dataset_large.jsonl
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build artifacts
+build/
+*.gguf
+
+# Unsloth compiled cache (auto-generated)
+unsloth_compiled_cache/
+
+# Environment / venvs
+.games/
+.venv/
+venv/
+env/
+.gvenv/
+
+# IDE / editor
+.claude/
+.gemini/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# llama.cpp submodule (standalone nested repo with its own .git)
+llama.cpp/
+
+# Training checkpoints (stored outside repo under /games/)
+/games/
+
+# Compiled models
+*.bin
+*.pt
