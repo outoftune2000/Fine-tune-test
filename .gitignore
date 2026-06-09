@@ -17,6 +17,8 @@ build/
 unsloth_compiled_cache/
 
 # Environment / venvs
+.env
+.env.local
 .games/
 .venv/
 venv/

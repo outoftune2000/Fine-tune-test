@@ -6,11 +6,17 @@ here reveal where the boundary is, which is the real signal.
 Phrasings are deliberately realistic / casual, matching real assistant usage.
 """
 
+import os
+
+from dotenv import load_dotenv
+load_dotenv()
+
 from unsloth import FastLanguageModel
 
 import torch
 
-ADAPTER = "/games/finetuned_model/router_lora"
+OUTPUT_BASE = os.getenv("OUTPUT_BASE_DIR", "/games/finetuned_model")
+ADAPTER = f"{OUTPUT_BASE}/router_lora"
 
 PROMPT_TMPL = """System: You are an intent router. Decide whether the user prompt requires a live web search for up-to-date information. Output exactly 0 for No Search, or 1 for Search. Do not output anything else.
 

@@ -4,11 +4,17 @@ queries to an AI assistant — short, casual, fragmented, mixed-domain — rathe
 than my textbook author voice. None of these prompts appear in dataset.jsonl.
 """
 
+import os
+
+from dotenv import load_dotenv
+load_dotenv()
+
 from unsloth import FastLanguageModel
 
 import torch
 
-ADAPTER = "/games/finetuned_model/router_lora"
+OUTPUT_BASE = os.getenv("OUTPUT_BASE_DIR", "/games/finetuned_model")
+ADAPTER = f"{OUTPUT_BASE}/router_lora"
 
 PROMPT_TMPL = """System: You are an intent router. Decide whether the user prompt requires a live web search for up-to-date information. Output exactly 0 for No Search, or 1 for Search. Do not output anything else.
 

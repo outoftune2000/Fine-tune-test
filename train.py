@@ -6,16 +6,20 @@ Hardware target: RTX 3060 6GB VRAM + 32GB RAM.
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+load_dotenv()
+
 # Unsloth must be imported before torch/transformers/trl/peft to apply its patches.
 from unsloth import FastLanguageModel, is_bfloat16_supported
 
 import torch
 from datasets import load_dataset
 
-LOCAL_MODEL_DIR = "/games/gemma-2-2b-router"
+LOCAL_MODEL_DIR = os.getenv("BASE_MODEL_DIR", "/games/gemma-2-2b-router")
 DATASET_PATH = str(Path(__file__).parent / "dataset.jsonl")
-OUTPUT_DIR = "/games/finetuned_model/router_lora"
-TRAINER_LOG_DIR = "/games/finetuned_model/_trainer_outputs"
+OUTPUT_BASE = os.getenv("OUTPUT_BASE_DIR", "/games/finetuned_model")
+OUTPUT_DIR = f"{OUTPUT_BASE}/router_lora"
+TRAINER_LOG_DIR = f"{OUTPUT_BASE}/_trainer_outputs"
 
 MAX_SEQ_LENGTH = 512
 

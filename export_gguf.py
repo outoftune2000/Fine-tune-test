@@ -10,13 +10,18 @@ Unsloth's save_pretrained_gguf handles this, but very old llama.cpp / Ollama bui
 may misbehave. If outputs look wrong, update Ollama/llama.cpp to the latest version.
 """
 
-from unsloth import FastLanguageModel
-
+import os
 from pathlib import Path
 
-LOCAL_MODEL_DIR = "/games/gemma-2-2b-router"
-ADAPTER_DIR = "/games/finetuned_model/router_lora"
-GGUF_OUT_DIR = "/games/finetuned_model/router_gguf"
+from dotenv import load_dotenv
+load_dotenv()
+
+from unsloth import FastLanguageModel
+
+LOCAL_MODEL_DIR = os.getenv("BASE_MODEL_DIR", "/games/gemma-2-2b-router")
+OUTPUT_BASE = os.getenv("OUTPUT_BASE_DIR", "/games/finetuned_model")
+ADAPTER_DIR = f"{OUTPUT_BASE}/router_lora"
+GGUF_OUT_DIR = f"{OUTPUT_BASE}/router_gguf"
 
 MAX_SEQ_LENGTH = 512
 

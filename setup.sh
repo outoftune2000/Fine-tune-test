@@ -12,7 +12,10 @@
 
 set -euo pipefail
 
-VENV=/games/.venv
+# shellcheck disable=SC1091
+[ -f .env ] && set -a && source .env && set +a
+
+VENV="${VENV_DIR:-/games/.venv}"
 
 if [[ ! -x "$VENV/bin/python" ]]; then
   echo "Venv not found at $VENV. Aborting." >&2
@@ -52,11 +55,12 @@ pip install \
   "datasets==3.3.2" \
   "bitsandbytes==0.45.3" \
   "torchao==0.7.0" \
-  "xformers==0.0.28.post1"
+  "xformers==0.0.28.post1" \
+  "python-dotenv==1.0.1"
 
 echo
 echo "Done. Verify with:"
-echo "  source /games/.venv/bin/activate"
+echo "  source $VENV/bin/activate"
 echo "  python -c 'from unsloth import FastLanguageModel; print(\"ok\")'"
 echo
 echo "Then run:"
