@@ -1,20 +1,23 @@
 # Ollama Modelfile for the search-routing model.
-# After export_gguf.py finishes, update the FROM path to the actual filename
-# written under /games/finetuned_model/router_gguf/.
 #
-# Build:  ollama create router -f /home/tune/Github/fine-tune-test/Modelfile
-# Run:    ollama run router "What is the current price of Bitcoin?"
+# An auto-generated Modelfile with the correct GGUF path and timestamp
+# is written alongside each GGUF by export_gguf.py
+# (under $OUTPUT_BASE_DIR/router_gguf_{stem}/Modelfile).
+#
+# Use the auto-generated one instead of editing this template:
+#   ollama create router -f $OUTPUT_BASE_DIR/router_gguf_{stem}/Modelfile
+#
+# Or, after running export_gguf.py, look in the GGUF output directory
+# and manually update the FROM path below, then run:
+#   ollama create router -f Modelfile
 
-FROM /games/finetuned_model/router_gguf/unsloth.Q4_K_M.gguf
+FROM /games/finetuned_model/router_gguf/REPLACE_WITH_ACTUAL_PATH/REPLACE_WITH_ACTUAL_FILENAME.gguf
 
-# The exact template the model was trained on. Trailing space after "Output:" is
-# intentional — that is the position where the model should emit 0 or 1.
 TEMPLATE """System: You are an intent router. Decide whether the user prompt requires a live web search for up-to-date information. Output exactly 0 for No Search, or 1 for Search. Do not output anything else.
 
 User: {{ .Prompt }}
 Output: """
 
-# Deterministic, single-token decoding. The model only ever needs to emit "0" or "1".
 PARAMETER temperature 0
 PARAMETER top_p 1
 PARAMETER num_predict 2

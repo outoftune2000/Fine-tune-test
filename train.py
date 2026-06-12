@@ -1,25 +1,33 @@
-"""
-Fine-tune unsloth/gemma-2-2b (4-bit) as a binary "should I search the web?" router.
-Hardware target: RTX 3060 6GB VRAM + 32GB RAM.
-"""
-
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
 
-# Unsloth must be imported before torch/transformers/trl/peft to apply its patches.
 from unsloth import FastLanguageModel, is_bfloat16_supported
 
 import torch
 from datasets import load_dataset
 
 LOCAL_MODEL_DIR = os.getenv("BASE_MODEL_DIR", "/games/gemma-2-2b-router")
-DATASET_PATH = str(Path(__file__).parent / "dataset.jsonl")
+if not Path(LOCAL_MODEL_DIR).exists():
+    raise FileNotFoundError(
+        f"Base model not found at {LOCAL_MODEL_DIR}. "
+        f"Set BASE_MODEL_DIR in .env or download unsloth/gemma-2-2b to that path."
+    )
+
+TRAIN_DATASET = os.getenv("TRAIN_DATASET", "dataset.jsonl")
+dataset_path = Path(TRAIN_DATASET)
+if not dataset_path.is_absolute():
+    dataset_path = Path(__file__).parent / TRAIN_DATASET
+if not dataset_path.exists():
+    raise FileNotFoundError(f"Training dataset not found at {dataset_path}")
+
+stem = dataset_path.stem
+
 OUTPUT_BASE = os.getenv("OUTPUT_BASE_DIR", "/games/finetuned_model")
-OUTPUT_DIR = f"{OUTPUT_BASE}/router_lora"
-TRAINER_LOG_DIR = f"{OUTPUT_BASE}/_trainer_outputs"
+OUTPUT_DIR = f"{OUTPUT_BASE}/router_{stem}"
+TRAINER_LOG_DIR = f"{OUTPUT_BASE}/_trainer_outputs_{stem}"
 
 MAX_SEQ_LENGTH = 512
 
@@ -34,7 +42,7 @@ def main() -> None:
     Path(TRAINER_LOG_DIR).mkdir(parents=True, exist_ok=True)
 
     model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=LOCAL_MODEL_DIR,
+        model_name=str(LOCAL_MODEL_DIR),
         max_seq_length=MAX_SEQ_LENGTH,
         load_in_4bit=True,
         dtype=None,
@@ -63,7 +71,7 @@ def main() -> None:
         ]
         return {"text": texts}
 
-    dataset = load_dataset("json", data_files=DATASET_PATH, split="train")
+    dataset = load_dataset("json", data_files=str(dataset_path), split="train")
     dataset = dataset.shuffle(seed=3407)
     dataset = dataset.map(format_prompts, batched=True, remove_columns=dataset.column_names)
 
@@ -126,7 +134,7 @@ def main() -> None:
 
     gpu = torch.cuda.get_device_properties(0)
     print(f"GPU: {gpu.name} | total VRAM: {gpu.total_memory / 1024**3:.2f} GB")
-    print(f"Dataset rows: {len(dataset)}  |  effective batch: 16  |  epochs: 5")
+    print(f"Dataset: {dataset_path.name}  |  rows: {len(dataset)}  |  effective batch: 16  |  epochs: 5")
 
     trainer.train()
 

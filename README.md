@@ -9,13 +9,14 @@ LoRA fine-tune that turns Gemma-2-2B into a strict binary classifier:
 |-------------------|-------------------------------------------------------------------------|
 | `dataset.jsonl`   | 266 training examples (146 / 120).                                      |
 | `dataset_large.jsonl` | 672 balanced examples (336 / 336).                                |
-| `train.py`        | LoRA SFT on the 4-bit base.                                             |
-| `train_large.py`  | Same as train.py but uses `dataset_large.jsonl`.                        |
-| `export_gguf.py`  | Merges the adapter and exports Q4_K_M + Q8_0 GGUF for Ollama.           |
-| `Modelfile`       | Ollama Modelfile mirroring the training prompt. Deterministic decoding. |
+| `dataset_example.jsonl` | Small example showing the expected JSONL format.                 |
+| `train.py`        | LoRA SFT on the 4-bit base. Reads `TRAIN_DATASET` from `.env`.         |
+| `export_gguf.py`  | Merges the adapter and exports timestamped GGUF + auto-Modelfile.       |
+| `eval.py`         | Unified eval: runs sanity + ambiguous checks on the trained adapter.    |
+| `Modelfile`       | Reference template. Auto-generated Modelfile written by export_gguf.py.  |
 | `setup.sh`        | Installs torch / unsloth / trl / etc. into the venv.                    |
-| `sanity_check.py` | Held-out 50-case evaluation.                                            |
-| `ambiguous_check.py` | 31-case boundary-probe evaluation.                                  |
+| `sanity_check.py` | Standalone 50-case held-out eval (also covered by eval.py).             |
+| `ambiguous_check.py` | Standalone 31-case boundary probe (also covered by eval.py).        |
 
 ## Configuration (`.env`)
 
@@ -27,15 +28,17 @@ cp .env.example .env
 # then edit .env to match your machine
 ```
 
-| Variable          | Default                      | Description                         |
-|-------------------|------------------------------|-------------------------------------|
-| `VENV_DIR`        | `/games/.venv`               | Python virtual environment          |
-| `BASE_MODEL_DIR`  | `/games/gemma-2-2b-router`   | 4-bit base model directory          |
-| `OUTPUT_BASE_DIR` | `/games/finetuned_model`     | Parent dir for all training outputs |
+| Variable          | Default                      | Description                                         |
+|-------------------|------------------------------|-----------------------------------------------------|
+| `VENV_DIR`        | `/games/.venv`               | Python virtual environment                          |
+| `BASE_MODEL_DIR`  | `/games/gemma-2-2b-router`   | 4-bit base model directory                          |
+| `OUTPUT_BASE_DIR` | `/games/finetuned_model`     | Parent dir for all training outputs                 |
+| `TRAIN_DATASET`   | `dataset.jsonl`              | Dataset filename (relative to project) or full path |
 
-Subdirectories created under `OUTPUT_BASE_DIR`:
-`router_lora/`, `router_lora_large/`, `router_gguf/`,
-`_trainer_outputs/`, `_trainer_outputs_large/`.
+Output subdirectories are derived from the dataset stem (filename without extension).
+For example, `TRAIN_DATASET=dataset_large.jsonl` produces:
+`$OUTPUT_BASE_DIR/router_dataset_large/`, `$OUTPUT_BASE_DIR/router_gguf_dataset_large/`,
+`$OUTPUT_BASE_DIR/_trainer_outputs_dataset_large/`.
 
 ## Run order
 
@@ -44,9 +47,17 @@ bash setup.sh                        # one time — installs deps
 source .env                          # export vars
 python train.py                      # ~15-30 min on RTX 3060 6GB
 python export_gguf.py                # ~5-10 min, builds llama.cpp the first time
-ollama create router -f Modelfile
+python eval.py                       # evaluate the trained adapter
+
+# Find the auto-generated Modelfile path from export output, then:
+ollama create router -f /path/to/auto/generated/Modelfile
 ollama run router "What is the current price of Bitcoin?"   # expect: 1
 ollama run router "What is the capital of France?"          # expect: 0
+```
+
+To compare two trained adapters side-by-side, set `COMPARE_DATASET`:
+```bash
+COMPARE_DATASET=dataset_large.jsonl python eval.py
 ```
 
 ## Caveats worth knowing
